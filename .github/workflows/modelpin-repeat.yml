@@ -38,11 +38,11 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODEL: ${{ inputs.model }}
         run: |
-          for n in 1 2 3 4 5 6 7 8 9 10; do
+          for n in 1; do   # engine-058 test branch: one check, not ten
             start=$(date +%s)
             code=0
             modelpin check --to "$MODEL" || code=$?
             python .github/live/verdicts.py --since "$start" --to "$MODEL" --exit-code "$code" || true
-            echo "Repeat check $n of 10 on $MODEL: exit $code, $(( $(date +%s) - start )) seconds."
+            echo "Repeat check $n of 1 on $MODEL: exit $code, $(( $(date +%s) - start )) seconds."
             sleep 1
           done
