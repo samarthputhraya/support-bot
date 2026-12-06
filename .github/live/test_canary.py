@@ -68,10 +68,10 @@ class CanaryTest(unittest.TestCase):
         self.assertIn("not checked", line)
 
     def test_versions_pass_only_at_the_pinned_ones(self) -> None:
-        pinned = {"modelpin": "0.5.3", "modelpin-relay": "0.1.1"}
+        pinned = {"modelpin": "0.5.8", "modelpin-relay": "0.1.2"}
         self.assertTrue(all(ok for ok, _ in versions(lambda n: pinned[n])))
-        drifted = versions(lambda n: "0.5.4" if n == "modelpin" else pinned[n])
-        self.assertEqual(drifted[0], (False, "modelpin 0.5.4, expected 0.5.3."))
+        drifted = versions(lambda n: "0.5.7" if n == "modelpin" else pinned[n])
+        self.assertEqual(drifted[0], (False, "modelpin 0.5.7, expected 0.5.8."))
 
         def missing(name: str) -> str:
             raise metadata.PackageNotFoundError(name)

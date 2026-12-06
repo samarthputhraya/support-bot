@@ -9,7 +9,8 @@ from pathlib import Path
 
 import scan_result
 
-# What Modelpin 0.5.3 printed for a scan that found nothing (recorded 14 Nov 2026, exit code 4).
+# What Modelpin 0.5.3 printed for a scan that found nothing (recorded 14 Nov 2026, exit code 4). 0.5.8 prints the
+# same text on stderr, with nothing on stdout (run on 6 Dec 2026).
 NOTHING = "error: no models declared: set `models:` in modelpin.yaml, or pass --scan to \nread them from the source\n"
 
 
@@ -23,6 +24,14 @@ class ResultTest(unittest.TestCase):
         assert doc is not None
         self.assertEqual((doc["exit_code"], doc["models"]), (4, []))
 
+    def test_nothing_found_on_stderr_counts_when_stdout_is_empty(self) -> None:
+        doc = scan_result.result("", 4, NOTHING)
+        assert doc is not None
+        self.assertEqual((doc["exit_code"], doc["models"]), (4, []))
+        self.assertIsNone(scan_result.result("", 1, NOTHING))
+        self.assertIsNone(scan_result.result("Traceback (most recent call last):", 4, NOTHING))
+        self.assertIsNone(scan_result.result("", 4, "error: the registry could not be read"))
+
     def test_anything_else_is_no_result(self) -> None:
         self.assertIsNone(scan_result.result(NOTHING, 1))
         self.assertIsNone(scan_result.result("error: the registry could not be read", 4))
@@ -32,16 +41,18 @@ class ResultTest(unittest.TestCase):
 
 
 class MainTest(unittest.TestCase):
-    def run_main(self, text: str, code: int) -> tuple[int, str, object]:
+    def run_main(self, text: str, code: int, errors: str | None = None) -> tuple[int, str, object]:
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "watch.txt"
             written = Path(tmp) / "watch.json"
             output.write_text(text, encoding="utf-8")
+            args = ["--output", str(output), "--exit-code", str(code), "--write", str(written)]
+            if errors is not None:
+                (Path(tmp) / "watch.err").write_text(errors, encoding="utf-8")
+                args += ["--errors", str(Path(tmp) / "watch.err")]
             out = io.StringIO()
             with redirect_stdout(out):
-                status = scan_result.main(
-                    ["--output", str(output), "--exit-code", str(code), "--write", str(written)]
-                )
+                status = scan_result.main(args)
             doc = json.loads(written.read_text(encoding="utf-8")) if written.exists() else None
         return status, out.getvalue(), doc
 
@@ -50,6 +61,14 @@ class MainTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(printed.strip(), "Modelpin's scan: 0 models, exit code 4.")
         self.assertEqual(doc["models"], [])  # type: ignore[index]
+
+    def test_reads_modelpins_stderr_when_given(self) -> None:
+        status, printed, doc = self.run_main("", 4, NOTHING)
+        self.assertEqual(status, 0)
+        self.assertEqual(printed.strip(), "Modelpin's scan: 0 models, exit code 4.")
+        self.assertEqual(doc["models"], [])  # type: ignore[index]
+        status, printed, doc = self.run_main("", 4)
+        self.assertEqual((status, doc), (1, None))
 
     def test_fails_the_step_and_writes_nothing_when_modelpin_didnt_finish(self) -> None:
         status, printed, doc = self.run_main("Killed", 137)

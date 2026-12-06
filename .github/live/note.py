@@ -14,8 +14,8 @@ import os
 import sys
 from pathlib import Path
 
-# The exact text Modelpin 0.5.3 adds to a regression that came back on a second set of runs (modelpin-relay
-# checks it against the installed Modelpin).
+# The exact text Modelpin (0.5.3 and 0.5.8) adds to a regression that came back on a second set of runs
+# (modelpin-relay checks it against the installed Modelpin).
 CONFIRMED_NOTE = "reproduced on a second set of candidate runs, scored on its own"
 ORDER = ("regression", "changed_minor", "insufficient_evidence", "unchanged")
 LABELS = {

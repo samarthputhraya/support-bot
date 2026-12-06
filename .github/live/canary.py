@@ -29,7 +29,7 @@ from pathlib import Path
 OLD_MODEL = "claude-sonnet-4-5-20250929"
 # The replacements Modelpin for Jira offers (apps/jira/src/domain/live.ts, LIVE_REPLACEMENTS).
 REPLACEMENTS = ("claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6")
-PINNED = {"modelpin": "0.5.3", "modelpin-relay": "0.1.1"}
+PINNED = {"modelpin": "0.5.8", "modelpin-relay": "0.1.2"}
 
 Check = tuple[bool, str]
 

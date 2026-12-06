@@ -1,4 +1,4 @@
-# Modelpin settings for the support bot (modelpin 0.5.3).
+# Modelpin settings for the support bot (modelpin 0.5.8).
 
 # The model the bot uses today; app/model.txt holds the same id. Anthropic retires it on
 # 30 Nov 2026 and names claude-sonnet-5-5 as its replacement.

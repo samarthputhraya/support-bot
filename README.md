@@ -69,7 +69,7 @@ refusals and each scenario's text checks, and every report says what it could no
 With Python 3.11 or later and your own Anthropic API key in `ANTHROPIC_API_KEY`:
 
 ```bash
-pip install "modelpin[providers]==0.5.3"
+pip install "modelpin[providers]==0.5.8"
 modelpin check --to claude-sonnet-5-5
 ```
 
