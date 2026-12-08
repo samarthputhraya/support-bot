@@ -18,10 +18,10 @@ on:
         options: [baseline, check]
         default: baseline
       runs:
-        description: "Replays per scenario (1 for a pilot)"
+        description: "Replays per scenario (2, the least Modelpin takes, for a pilot)"
         type: choice
-        options: ["1", "5", "10"]
-        default: "1"
+        options: ["2", "5", "10"]
+        default: "2"
 
 permissions:
   contents: read
