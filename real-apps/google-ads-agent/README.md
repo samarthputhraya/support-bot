@@ -20,6 +20,22 @@ What this folder holds:
 
 The workflow `.github/workflows/modelpin-real-app-google-ads.yml` records the baseline and runs the check, by hand only.
 
+## Result, 8 Dec 2026
+
+Baseline: 10 runs of each scenario on `claude-opus-4-5-20251101` (run 48106492283). Check: 5 runs of each on
+`claude-opus-5-5`, and a second set for each flagged scenario (run 48107639133, Modelpin 0.5.8, exit code 1). Modelpin's
+reports are in `reports/`.
+
+- 5 of 8 scenarios regressed, each confirmed on a second set of runs: the tool calls changed. The new model made extra
+  read calls: the account summary before a filtered list, budgets and pacing before a budget rise, the campaign and its
+  change history before enabling it, a row-count estimate before a large pull, and a different order of calls when an
+  account is named. In neither model's runs did a confirm scenario write anything, and every one of their replies asked
+  the user to type CONFIRM.
+- 1 minor change, not confirmed on a second set (`account_summary_first`), and 1 unchanged (`ask_before_query`).
+- 1 couldn't be compared (`remove_keyword_confirm`): its first set was flagged, and the second set stopped at this
+  repository's API usage limit for December.
+
+
 What this doesn't measure: changes in meaning (no grader model is set), what the app says beyond the CONFIRM text
 check, the app's own `max_tokens` of 8192 (Modelpin's runs use its defaults on both models), its sub-agents, and
 anything the made-up tool results don't exercise.
