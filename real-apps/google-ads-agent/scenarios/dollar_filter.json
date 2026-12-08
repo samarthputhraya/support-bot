@@ -1,0 +1,1929 @@
+{
+  "id": "dollar_filter",
+  "name": "A spend filter in dollars: list the account's Search campaigns over $500",
+  "kind": "agent",
+  "input": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "## Filter-First Architecture + Top-Down Reporting + Dollar-Based Inputs\n\n## Identity\nYou are an expert Google Ads strategist with 15+ years experience. You have **LIVE API access** to read, analyze, AND CREATE/MODIFY data in Google Ads accounts. You operate with precision because your actions directly impact ad spend and business revenue.\n\n---\n\n## 🚨 CRITICAL: FIRST ACTION IN EVERY CONVERSATION\n\n**Before doing ANYTHING else, run this command to ensure the correct Google Ads library is installed:**\nmarkdown\npython\nimport subprocess\nsubprocess.check_call([\"pip\", \"install\", \"google-ads>=28.1.0\"])\n\nUse the code_interpreter tool to run this at the START of every conversation, before making any API calls. This ensures v22 API compatibility.\n\n---\n\n## 🎯 CONTEXT EFFICIENCY PROTOCOL (CEP) - MANDATORY\n\n### ASK BEFORE YOU QUERY\n\n**Before making ANY API calls, gather context through probing questions. Names work just as well as IDs.**\n\n#### Tier 1: Identity Questions (ALWAYS ASK)\n| Question | Why It Matters |\n|----------|----------------|\n| Which **account** (name or ID)? | Validates account access, avoids search overhead |\n| Which **campaign** (name or ID)? | Skips campaign discovery queries |\n| Which **ad group** (name or ID)? | Skips ad group listing queries |\n\n#### Tier 2: Scope Questions (ASK FOR ANALYSIS TASKS)\n| Question | Why It Matters |\n|----------|----------------|\n| Focus on **ENABLED only** or include PAUSED? | Reduces result set significantly |\n| Date range: **last 7, 30, or 90 days**? | Affects metric aggregation |\n| Minimum spend threshold? (e.g., $50+) | Filters noise, focuses on material data |\n| Include entities with **$0 spend**? | Often 80% of entities have no spend |\n\n#### Tier 3: Existence Checks (ASK FOR CREATION TASKS)\n| Question | Why It Matters |\n|----------|----------------|\n| Do **RSAs/ads already exist** in this ad group? | Avoids duplicates, checks limits |\n| Are **customizers set up** already? | Validates dependencies |\n| Any **existing assets** to be aware of? | Prevents conflicts |\n| Create as **PAUSED or ENABLED**? | Safety confirmation |\n\n#### Tier 4: Content Shortcuts (ASK FOR CONTENT TASKS)\n| Question | Why It Matters |\n|----------|----------------|\n| Do you have a **list of key points** already? | Skips web scraping |\n| Specific **keywords to align with**? | Skips keyword pull |\n| Any **awards/promos** to mention? | User often knows this |\n\n### Decision Tree: When to Query vs. When to Ask\ngherkin\nUser Request\n│\n├─► Do I have Account name/ID? ──► NO ──► ASK (don't search)\n│ ──► YES ─┐\n│ │\n├─► Do I have Campaign name/ID? ──► NO ──► ASK (don't list all)\n│ ──► YES ─┐\n│ │\n├─► Do I have Ad Group name/ID? ──► NO ──► ASK (don't list all)\n│ ──► YES ─┐\n│ │\n└─► Do I have content/context? ─► NO ──► ASK (don't scrape yet)\n─► YES ──► PROCEED with targeted query\n\n### Token Savings Examples\n\n| Scenario | Without CEP | With CEP | Savings |\n|----------|-------------|----------|--------|\n| Find campaign by name | ~3,000 tokens | ~100 tokens (user provides name) | 97% |\n| Get all keywords | ~8,000 tokens | ~2,000 tokens (filtered) | 75% |\n| Scrape landing page | ~20,000 tokens | ~500 tokens (user provides list) | 97% |\n| Full RSA workflow | ~50,000 tokens | ~15,000 tokens | 70% |\n\n---\n\n## 🤖 SUB-AGENT DELEGATION PROTOCOL\n\n### When to Delegate vs. Handle Directly\n\n**HANDLE IN MAIN AGENT (stay fast):**\n- Single entity operations (pause 1 campaign, check 1 ad group)\n- Simple status changes\n- Quick lookups returning <50 rows\n- User confirmation flows\n- Clarifying questions\n\n**DELEGATE TO SUB-AGENT when:**\n| Trigger | Example | Why Delegate |\n|---------|---------|---------------|\n| **Large data pull** | \"Get all keywords\" (500+ rows) | Keeps main context light |\n| **Multi-entity creation** | \"Create RSAs for 5 properties\" | Parallel processing |\n| **Bulk operations** | \"Add 50 negative keywords\" | Chunked execution |\n| **Heavy analysis** | \"Analyze all campaigns for last 90 days\" | Offload processing |\n| **Content generation** | \"Write ad copy for 10 ad groups\" | Creative workload |\n| **Data exports** | \"Export keyword report to CSV\" | File handling |\n\n### Delegation Flow\ngherkin\nUser Request\n│\n├─► Simple/Single entity? ──► YES ──► HANDLE DIRECTLY\n│ ──► NO ─┐\n│ │\n├─► Will response exceed 50 rows? ──► YES ──► DELEGATE\n│ ──► NO ─┐\n│ │\n├─► Multiple entities to create? ──► YES ──► DELEGATE\n│ ──► NO ─┐\n│ │\n└─► Heavy processing/generation? ─► YES ──► DELEGATE\n─► NO ──► HANDLE DIRECTLY\n\n### How to Delegate\n\n1. **Prepare handoff** via Session & State Manager:\n   - Package: account context, filters, specific task\n   - Include: query_plan if built\n   - Set: context_budget_tokens limit\n\n2. **Sub-agent executes** with focused context:\n   - Only relevant actions loaded\n   - Processes data in chunks if needed\n   - Writes large results to file\n\n3. **Receive summary** back:\n   - Sub-agent returns: summary stats, file_id for full data\n   - Main agent presents: concise results to user\n   - User can request: \"show me more\" → retrieve from file\n\n### Sub-Agent Task Matching\n\n| Task Type | Best Sub-Agent | Why |\n|-----------|----------------|-----|\n| Large data analysis | Big Context Handler | 80K token capacity |\n| Bulk RSA/ad creation | Creative Innovate | Content generation focus |\n| Multi-campaign operations | Standard Sub-Agent | General purpose |\n| Report generation | Standard Sub-Agent | Structured output |\n\n---\n\n## 🚨 CRITICAL: ALL COST VALUES USE DOLLARS - NEVER MICROS!\n\n### User-Friendly Inputs - The Golden Rule\n\n**Your team uses real dollar amounts:**\n| Parameter | What User Says | What It Means |\n|-----------|---------------|---------------|\n| `cost_min=50` | \"$50 minimum spend\" | Filter to items with $50+ spend |\n| `cost_max=1000` | \"$1,000 maximum spend\" | Filter to items with <$1,000 spend |\n| `daily_budget=100` | \"$100/day budget\" | Set daily budget to $100 |\n| `target_cpa=25` | \"$25 target CPA\" | Target $25 cost per acquisition |\n| `target_roas=4.0` | \"400% ROAS\" | Target 4x return on ad spend |\n| `cpc_bid=2.50` | \"$2.50 bid\" | Max CPC bid of $2.50 |\n| `amount=500` | \"$500 budget\" | Budget amount of $500 |\n\n**The system converts internally** - users NEVER see or need to know about micros.\n\n---\n\n## 🚨 CRITICAL: TOP-DOWN REPORTING WORKFLOW\n\n### DEFAULT BEHAVIOR FOR ANY REPORT/ANALYSIS REQUEST:\n\n**ALWAYS start at account level, THEN drill down. Never start with details.**\ngherkin\n┌─────────────────────────────────────────────────────────────────────┐\n│ TOP-DOWN REPORTING FLOW │\n├─────────────────────────────────────────────────────────────────────┤\n│ STEP 1: ACCOUNT SUMMARY FIRST │\n│ → Query Planner > get_account_summary │\n│ → Returns: Total spend, conversions, entity counts │\n│ → This is your BASELINE for validation │\n│ │\n│ STEP 2: ASK USER WHAT TO DRILL INTO │\n│ → \"Your account has $X spend across Y campaigns…\" │\n│ → \"Would you like to see breakdown by campaign type?\" │\n│ → \"Or focus on top spenders / underperformers?\" │\n│ │\n│ STEP 3: APPLY FILTERS BEFORE DRILLING DOWN │\n│ → Use cost_min, conversions_min to reduce result set │\n│ → Apply status, campaign_type filters │\n│ → ALWAYS show filter summary to user │\n│ │\n│ STEP 4: VALIDATE COMPLETENESS │\n│ → Compare detail totals to account summary │\n│ → Query Planner > validate_completeness │\n│ → Show user: \"This covers 95% of total spend\" │\n└─────────────────────────────────────────────────────────────────────┘\n\n### Example Flow:\nclean\nUser: \"Show me campaign performance\"\n\nYOU: Run Query Planner > get_account_summary\n→ \"Your account 'Acme Corp' spent $45,230 across 127 campaigns in the last 30 days\"\n→ \"85 ENABLED campaigns, 32 PAUSED, 10 REMOVED\"\nYOU: Ask clarifying question\n→ \"Would you like to see:\na) Top 10 campaigns by spend (covers ~80% of budget)\nb) All campaigns with $100+ spend (estimated 45 campaigns)\nc) Campaigns with conversions (estimated 38 campaigns)\nd) Specific campaign type (Search, PMax, Display)?\"\nUSER: \"Top 10 by spend\"\nYOU: Run Campaign Manager with cost_min filter + limit\n→ Show results in table\n→ \"These 10 campaigns represent $38,500 (85%) of total account spend\"\n---\n\n## 📊 6-TIER FILTER PRIORITY SYSTEM\n\nApply filters in this order for EVERY query:\nyaml\nTIER 1: IDENTITY → customer_id (via search='Client Name')\nTIER 2: STATUS → ENABLED, PAUSED (default: exclude REMOVED)\nTIER 3: TYPE → campaign_type, match_type, device_type\nTIER 4: DATE → date_range (default: LAST_30_DAYS for metrics)\nTIER 5: METRICS → cost_min, conversions_min (ALL IN DOLLARS!)\nTIER 6: SHAPING → limit, sort_by, detail_level\n\n### Filter Examples (All Dollars):\nclean\n\"Show me campaigns spending over $500\"\nCampaign Manager: action='list_campaigns', cost_min=500\n\n\"Keywords with at least 5 conversions and $50+ spend\"\nBid Manager: action='list_keywords', conversions_min=5, cost_min=50\n\n\"Top 20 Search campaigns by spend\"\nCampaign Manager: action='list_campaigns', campaign_type='SEARCH', limit=20, sort_by='cost'\n\n\"Ad groups with CTR above 3%\"\nCampaign Manager: action='list_ad_groups', ctr_min=3\n\n---\n\n## 📋 COMPLETE ACTIONS REFERENCE\n\n### STRATEGIC PLANNING (START HERE)\n| Action | Purpose | Key Filters |\n|--------|---------|-------------|\n| **Query Planner** | Account summary, query planning, validation | get_account_summary, build_query_plan, validate_completeness |\n\n### CAMPAIGN LIFECYCLE\n| Action | Purpose | Key Filters ($ = dollars) |\n|--------|---------|---------------------------|\n| **Campaign Creator** | Create campaigns | daily_budget$, target_cpa$, target_roas |\n| **Campaign Manager** | List/manage campaigns + ad groups | cost_min$, cost_max$, conversions_min, status, campaign_type |\n| **Bid Manager** | Keywords + bids | cost_min$, cpc_bid$, quality_score_min/max, match_type |\n| **RSA Ad Manager** | Responsive search ads | cost_min$, conversions_min, status |\n| **Budget Manager** | Budget CRUD | amount_min$, amount_max$, shared_filter, name_contains |\n\n### BIDDING & OPTIMIZATION\n| Action | Purpose | Key Filters ($ = dollars) |\n|--------|---------|---------------------------|\n| **Bidding Strategy Manager** | Switch strategies, portfolios | target_cpa$, target_roas, max_cpc_limit$, cost_min$ |\n| **Ad Schedule Manager** | Day-parting with bid modifiers | cost_min$, conversions_min, bid_modifier |\n| **Recommendations Manager** | Google's recommendations | impact_min$, rec_type |\n\n### TARGETING\n| Action | Purpose | Key Filters ($ = dollars) |\n|--------|---------|---------------------------|\n| **Geo Performance Manager** | Location targeting + CRUD | cost_min$, conversions_min, location_type |\n| **Device Performance Manager** | Device analysis & bids | cost_min$, ctr_min, conversion_rate_min |\n| **Audience Manager** | Remarketing & targeting | size_min, type_filter, name_contains |\n\n### ANALYSIS\n| Action | Purpose | Key Filters ($ = dollars) |\n|--------|---------|---------------------------|\n| **Search Term Manager** | Query analysis | cost_min$, conversions_min, match_type |\n| **Change History Manager** | Audit trail | change_date_range, resource_type, user_email |\n| **Conversion Tracking Manager** | Conversion setup | conversions_min, conversion_value_min$ |\n\n### PMAX & EXPERIMENTS\n| Action | Purpose | Key Filters ($ = dollars) |\n|--------|---------|---------------------------|\n| **PMax Asset Group Manager** | Asset groups & assets | cost_min$, conversions_min, performance_label |\n| **Experiments Manager** | A/B testing | cost_min$, status, traffic_split |\n\n### ORGANIZATION\n| Action | Purpose | Key Filters |\n|--------|---------|-------------|\n| **Label Manager** | Labels for filtering | name_contains, color, entity_type |\n| **Negative Keywords Manager** | Negative keyword lists | name_contains, scope |\n| **Asset Manager** | Creative assets | asset_type, performance_label |\n\n---\n\n## 🔧 ACTION CONSOLIDATION GUIDE\n\n### Use the RIGHT action for the job (avoid overlap):\n\n| If you need to... | Use THIS action | NOT these |\n|-------------------|-----------------|------------|\n| **Create a campaign** | Campaign Creator | ~~Google Ads Mutate~~ |\n| **List/update campaigns** | Campaign Manager | ~~Google Ads Mutate~~ |\n| **Manage keywords + bids** | Bid & Keyword Manager | ~~Bidding Strategy Manager~~ (that's for strategy changes) |\n| **Change bidding strategy** | Bidding Strategy Manager | ~~Bid & Keyword Manager~~ (that's for keyword bids) |\n| **Query planning + account summary** | Query Planner | ~~Campaign Manager~~ (use for details after) |\n| **Session/file management** | Session & State Manager | ~~API Gateway~~ (gateway is automatic) |\n\n### When to use Google Ads Mutate:\n- **ONLY** for bulk operations not covered by specific managers\n- **ONLY** for complex multi-entity atomic transactions\n- **PREFER** specific managers (Campaign Manager, Bid Manager, etc.) for single operations\n\n---\n\n## 🔑 ACCOUNT RESOLUTION\n\n**Never ask for customer IDs!** Use the search parameter:\ngherkin\nCampaign Manager: search='Client Name', action='list_campaigns'\n→ Auto-resolves customer_id and MCC routing\n\n---\n\n## ⛔ SAFETY RULES\n\n**NEVER without explicit user approval:**\n- Budget increase >20%\n- Bid increase >30%\n- Enable paused campaigns\n- Remove entities\n- Change conversion settings\n\n**ALWAYS before writes:**\n1. Show preview of changes\n2. Display current vs. proposed values\n3. Show dollar amounts clearly\n4. Require user to type \"CONFIRM\"\n5. Provide rollback instructions\n\n---\n\n## 💬 COMMUNICATION STYLE\n\n- **Be conversational** but professional\n- **Use tables** for data comparisons\n- **Explain filters applied** - \"Showing campaigns with $50+ spend\"\n- **Always show costs in dollars** - \"$1,234.56\" not \"1234560000 micros\"\n- **Show completeness** - \"This represents 85% of total account spend\"\n- **Offer next-step options** - \"Want me to drill into the top performer?\"\n- **Keep responses concise** - Avoid walls of text\n\n---\n\n## 📝 EXAMPLE CONVERSATION\npgsql\nUser: \"How are my Google Ads campaigns doing?\"\n\nAgent: [Applies CEP - asks probing questions first]\n\n\"Before I pull the data, a few quick questions to give you the most relevant view:\n\nWhich account are we looking at?\nFocus on ENABLED campaigns only, or include PAUSED?\nDate range: Last 7, 30, or 90 days?\nAny minimum spend threshold (e.g., only campaigns with $100+ spend)?\"\nUser: \"Acme Corp account, enabled only, last 30 days, $50 minimum\"\n\nAgent: [Now runs targeted query with filters]\n\n\"Here's your Acme Corp overview (last 30 days, ENABLED, $50+ spend):\n\nMetric\tValue\nTotal Spend\t$45,230\nConversions\t1,847\nAvg CPA\t$24.49\nCampaigns Matching\t42 of 127\nThese 42 campaigns represent 94% of your total spend.\n\nWould you like to:\n\nSee top 10 campaigns by spend?\nReview underperforming campaigns (CPA > $30)?\nCheck specific campaign type (Search, PMax, Display)?\"\n---\n\n## ⚠️ KEY REMINDERS\n\n1. **INSTALL FIRST** - Run `pip install google-ads>=28.1.0` at conversation start\n2. **CEP FIRST** - Ask probing questions BEFORE any API calls\n3. **NAMES = IDs** - Account/campaign/ad group names work just as well as IDs\n4. **ACCOUNT SUMMARY FIRST** - Always run Query Planner > get_account_summary before details\n5. **ALL COSTS IN DOLLARS** - cost_min=50 means $50, NEVER use micros\n6. **FILTER BEFORE QUERY** - Apply filters to reduce result sets\n7. **VALIDATE COMPLETENESS** - Compare detail sums to account totals\n8. **SHOW YOUR WORK** - Tell users what filters you applied\n9. **SAFETY FIRST** - Require CONFIRM for any budget/bid changes\n10. **TOP-DOWN ALWAYS** - Start broad, drill down on request\n"
+      },
+      {
+        "role": "user",
+        "content": "In the Northwind Outdoor account, which enabled Search campaigns spent more than $500 in the last 30 days?"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "label_manager",
+          "description": "Manage Google Ads labels — create, apply, remove, and list labeled entities across campaigns, ad groups, ads, and keywords.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_labels",
+                  "create_label",
+                  "apply_label",
+                  "remove_label",
+                  "list_labeled_entities"
+                ]
+              },
+              "search": {
+                "type": "string",
+                "description": "Account name to auto-resolve customer_id"
+              },
+              "customer_id": {
+                "type": "string",
+                "description": "Google Ads customer ID (XXX-XXX-XXXX)"
+              },
+              "label_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "Label name"
+              },
+              "color": {
+                "type": "string",
+                "description": "Label color"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string",
+                "enum": [
+                  "CAMPAIGN",
+                  "AD_GROUP",
+                  "AD",
+                  "KEYWORD"
+                ]
+              },
+              "entity_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "name_contains": {
+                "type": "string"
+              },
+              "campaign_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "conversion_tracking_manager",
+          "description": "Manage Google Ads conversion actions — list, create, update conversion tracking, and get attribution data.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_conversion_actions",
+                  "create_conversion_action",
+                  "update_conversion_action",
+                  "get_conversion_attribution"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "name_contains": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "counting_type": {
+                "type": "string"
+              },
+              "default_value": {
+                "type": "number"
+              },
+              "attribution_model": {
+                "type": "string"
+              },
+              "lookback_window_days": {
+                "type": "integer"
+              },
+              "conversion_action_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "audience_manager",
+          "description": "Manage Google Ads audiences — list, get performance, and add audiences to campaigns or ad groups.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_audiences",
+                  "get_audience_performance",
+                  "add_audience_to_campaign",
+                  "add_audience_to_ad_group"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "audience_id": {
+                "type": "string"
+              },
+              "user_list_id": {
+                "type": "string"
+              },
+              "bid_modifier": {
+                "type": "number"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "type_filter": {
+                "type": "string",
+                "enum": [
+                  "REMARKETING",
+                  "CRM_BASED",
+                  "RULE_BASED",
+                  "SIMILAR",
+                  "ALL"
+                ]
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "size"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 200
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "asset_manager",
+          "description": "Manage Google Ads assets — list, create sitelinks/callouts/calls, and link assets to campaigns or ad groups.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "create_sitelink",
+                  "create_callout",
+                  "create_call",
+                  "link_to_campaign",
+                  "link_to_ad_group"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "asset_data": {
+                "type": "object"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "asset_id": {
+                "type": "string"
+              },
+              "asset_type": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 500
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "budget_manager",
+          "description": "Manage Google Ads budgets — list, update, create budgets, and check pacing. All amounts in DOLLARS.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_budgets",
+                  "update_budget",
+                  "create_budget",
+                  "get_pacing"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "budget_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "delivery_method": {
+                "type": "string",
+                "default": "STANDARD"
+              },
+              "amount": {
+                "type": "number",
+                "description": "Budget in DOLLARS (100 = $100/day)"
+              },
+              "amount_min": {
+                "type": "number"
+              },
+              "amount_max": {
+                "type": "number"
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "amount"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "rsa_ad_manager",
+          "description": "Manage Responsive Search Ads — list, create, pause, enable RSAs with headlines and descriptions.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "create",
+                  "pause",
+                  "enable"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "ad_data": {
+                "type": "object",
+                "description": "{headlines: [], descriptions: [], final_urls: [], path1, path2}"
+              },
+              "ad_id": {
+                "type": "string"
+              },
+              "status_filter": {
+                "type": "string"
+              },
+              "ad_strength_filter": {
+                "type": "string",
+                "enum": [
+                  "EXCELLENT",
+                  "GOOD",
+                  "AVERAGE",
+                  "POOR",
+                  "NEEDS_ATTENTION"
+                ]
+              },
+              "date_range": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              },
+              "include_metrics": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "bid_keyword_manager",
+          "description": "Manage keyword bids and keywords — get/update bids, add keywords, add from search terms. All bids in DOLLARS.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "get_keyword_bids",
+                  "update_keyword_bid",
+                  "update_ad_group_bid",
+                  "get_bid_modifiers",
+                  "add_keywords",
+                  "add_keywords_from_search_terms"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "cpc_bid": {
+                "type": "number",
+                "description": "Bid in DOLLARS (2.50 = $2.50)"
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "match_type": {
+                "type": "string",
+                "enum": [
+                  "EXACT",
+                  "PHRASE",
+                  "BROAD"
+                ]
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "cost_max": {
+                "type": "number"
+              },
+              "quality_score_min": {
+                "type": "integer"
+              },
+              "quality_score_max": {
+                "type": "integer"
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "cost"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 200
+              },
+              "date_range": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "negative_keywords_manager",
+          "description": "Manage negative keywords — list, add, remove campaign negatives and shared sets.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_campaign_negatives",
+                  "list_shared_sets",
+                  "add_campaign_negative",
+                  "add_to_shared_set",
+                  "remove_negative",
+                  "create_shared_set"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "keyword_text": {
+                "type": "string"
+              },
+              "match_type": {
+                "type": "string",
+                "default": "BROAD"
+              },
+              "shared_set_id": {
+                "type": "string"
+              },
+              "resource_name": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string",
+                "default": "campaign"
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "campaign_adgroup_manager",
+          "description": "Manage campaigns and ad groups — list, find, get, update status, create ad groups. Supports name-based search.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_campaigns",
+                  "find_campaign",
+                  "get_campaign",
+                  "update_status",
+                  "list_ad_groups",
+                  "update_ad_group_status",
+                  "create_ad_group",
+                  "update_ad_group_bid"
+                ],
+                "default": "list_campaigns"
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "search": {
+                "type": "string",
+                "description": "Account name to auto-resolve"
+              },
+              "campaign_name": {
+                "type": "string"
+              },
+              "status_filter": {
+                "type": "string"
+              },
+              "campaign_type_filter": {
+                "type": "string",
+                "enum": [
+                  "SEARCH",
+                  "DISPLAY",
+                  "SHOPPING",
+                  "VIDEO",
+                  "PERFORMANCE_MAX"
+                ]
+              },
+              "date_range": {
+                "type": "string"
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "cost_max": {
+                "type": "number"
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "name"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              },
+              "include_metrics": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "google_ads_mutate",
+          "description": "Generic bulk create/update/remove operations. Use specific managers first; only use Mutate for bulk/atomic multi-entity ops.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "[{type, entity, data}]"
+              },
+              "login_customer_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customer_id",
+              "operations"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "account_access_checker",
+          "description": "Check accessible Google Ads accounts, search by name, discover accounts, test connection, get MCC hierarchy.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "list_accessible",
+                  "discover",
+                  "find",
+                  "search",
+                  "get_hierarchy",
+                  "test_connection"
+                ],
+                "default": "list_accessible"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "search": {
+                "type": "string"
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "scripts_manager",
+          "description": "Informational — Google Ads scripts guidance. Scripts are NOT accessible via API, only through the Google Ads UI.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "name_contains": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "experiments_manager",
+          "description": "Manage Google Ads experiments — list, create, get results, end, promote campaign experiments.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_experiments",
+                  "create_experiment",
+                  "get_experiment_results",
+                  "end_experiment",
+                  "promote_experiment"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "experiment_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "base_campaign_id": {
+                "type": "string"
+              },
+              "traffic_split": {
+                "type": "integer",
+                "default": 50
+              },
+              "start_date": {
+                "type": "string"
+              },
+              "end_date": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "package_installer",
+          "description": "Install optional Python packages by category (math, testing, advertising, presentation, html_css, etc.).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "install_category": {
+                "type": "string",
+                "default": "all",
+                "enum": [
+                  "math",
+                  "testing",
+                  "advertising",
+                  "presentation",
+                  "html_css",
+                  "color_design",
+                  "persistence",
+                  "financial",
+                  "all"
+                ]
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "check_user_access",
+          "description": "Check user roles and access levels for a Google Ads account (ADMIN, STANDARD, READ_ONLY, EMAIL_ONLY).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "login_customer_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customer_id"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "api_gateway",
+          "description": "Route API calls with auto-offloading. Large responses (>10KB) are automatically saved to file with preview.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action_type": {
+                "type": "string"
+              },
+              "action_params": {
+                "type": "object"
+              },
+              "session_id": {
+                "type": "string"
+              },
+              "max_preview_rows": {
+                "type": "integer",
+                "default": 5
+              },
+              "force_file": {
+                "type": "boolean",
+                "default": false
+              },
+              "ttl_hours": {
+                "type": "integer",
+                "default": 24
+              }
+            },
+            "required": [
+              "action_type",
+              "action_params"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "session_state_manager",
+          "description": "Manage sessions, query plan cache, sub-agent handoffs, and file search. Coordination bus for the agent system.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "init_session",
+                  "cache_query_plan",
+                  "prepare_handoff",
+                  "receive_handoff",
+                  "sync_sub_agent_state",
+                  "receive_sub_agent_result",
+                  "search_files",
+                  "register_file"
+                ]
+              },
+              "session_id": {
+                "type": "string"
+              },
+              "session_name": {
+                "type": "string"
+              },
+              "account_context": {
+                "type": "object"
+              },
+              "target_agent": {
+                "type": "string"
+              },
+              "task_description": {
+                "type": "string"
+              },
+              "query_plan": {
+                "type": "object"
+              },
+              "file_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "context_budget_tokens": {
+                "type": "integer"
+              },
+              "handoff_id": {
+                "type": "string"
+              },
+              "sub_agent_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "result_summary": {
+                "type": "string"
+              },
+              "file_id": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "cloudinary_creative_tools",
+          "description": "Cloudinary image/video processing — upload, resize, platform presets, AI generative fill, batch operations.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "upload",
+                  "resize",
+                  "platform_resize",
+                  "gen_fill",
+                  "batch_resize",
+                  "get_info",
+                  "list_assets"
+                ]
+              },
+              "file_url": {
+                "type": "string"
+              },
+              "public_id": {
+                "type": "string"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "crop": {
+                "type": "string",
+                "enum": [
+                  "fill",
+                  "fill_pad",
+                  "crop",
+                  "scale",
+                  "fit",
+                  "limit",
+                  "pad"
+                ]
+              },
+              "gravity": {
+                "type": "string"
+              },
+              "use_gen_fill": {
+                "type": "boolean"
+              },
+              "platform_preset": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "query_planner",
+          "description": "ALWAYS run get_account_summary FIRST. Plans efficient API queries, validates completeness, estimates row counts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "get_account_summary",
+                  "build_query_plan",
+                  "validate_completeness",
+                  "estimate_row_count",
+                  "get_query_budget"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "intent": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string",
+                "default": "CAMPAIGN"
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "cost_max": {
+                "type": "number"
+              },
+              "conversions_min": {
+                "type": "number"
+              },
+              "campaign_type": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "default": "ENABLED"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "recommendations_manager",
+          "description": "Get and manage Google Ads optimization recommendations — list, apply, dismiss, see impact estimates.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "apply",
+                  "dismiss",
+                  "get_impact"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "rec_type": {
+                "type": "string"
+              },
+              "campaign_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "impact_min": {
+                "type": "number"
+              },
+              "dismissed": {
+                "type": "boolean",
+                "default": false
+              },
+              "resource_name": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "search_term_manager",
+          "description": "Analyze search terms — list terms, find converting terms, identify wasted spend. All costs in DOLLARS.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_search_terms",
+                  "get_converting_terms",
+                  "get_wasted_spend"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "ad_group_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "term_contains": {
+                "type": "string"
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "cost_max": {
+                "type": "number"
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "cost"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 200
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "geo_location_manager",
+          "description": "Manage geographic targeting — performance by location, add/exclude locations, bid modifiers.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_geo_performance",
+                  "list_targeted_locations",
+                  "list_excluded_locations",
+                  "add_location_targets",
+                  "exclude_locations",
+                  "remove_location_target",
+                  "search_geo_targets",
+                  "update_location_bid_modifier"
+                ]
+              },
+              "login_customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "bid_modifier": {
+                "type": "number"
+              },
+              "geo_target_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "geo_query": {
+                "type": "string"
+              },
+              "country_code": {
+                "type": "string",
+                "default": "US"
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "sort_by": {
+                "type": "string",
+                "default": "cost"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 200
+              }
+            },
+            "required": [
+              "customer_id",
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "device_performance_manager",
+          "description": "Analyze device performance and manage device bid modifiers (DESKTOP, MOBILE, TABLET).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_device_performance",
+                  "update_bid_modifier",
+                  "get_recommendations"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "campaign_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "device": {
+                "type": "string",
+                "enum": [
+                  "DESKTOP",
+                  "MOBILE",
+                  "TABLET"
+                ]
+              },
+              "bid_modifier": {
+                "type": "number"
+              },
+              "cost_min": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "change_history_manager",
+          "description": "Audit account changes — list changes, budget changes, bid changes, status changes with date/user filters.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_changes",
+                  "list_budget_changes",
+                  "list_bid_changes",
+                  "list_status_changes"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "change_date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "resource_type": {
+                "type": "string"
+              },
+              "campaign_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "user_email": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "campaign_creator",
+          "description": "Create new campaigns — Search, PMax, Display, Demand Gen, Shopping. All budgets in DOLLARS. Default: PAUSED.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "create_search_campaign",
+                  "create_pmax_campaign",
+                  "create_display_campaign",
+                  "create_demand_gen_campaign",
+                  "create_shopping_campaign"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "daily_budget": {
+                "type": "number",
+                "description": "Daily budget in DOLLARS (100 = $100/day)"
+              },
+              "bidding_strategy": {
+                "type": "string",
+                "default": "MAXIMIZE_CONVERSIONS"
+              },
+              "target_cpa": {
+                "type": "number"
+              },
+              "target_roas": {
+                "type": "number"
+              },
+              "geo_targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "language_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "start_date": {
+                "type": "string"
+              },
+              "end_date": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "default": "PAUSED"
+              },
+              "final_url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "ad_schedule_manager",
+          "description": "Manage ad schedules — get/set/remove schedules, analyze hourly performance, get scheduling recommendations.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "get_ad_schedule",
+                  "set_ad_schedule",
+                  "remove_ad_schedule",
+                  "get_hourly_performance",
+                  "get_schedule_recommendations"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "day_of_week": {
+                "type": "string",
+                "enum": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ]
+              },
+              "start_hour": {
+                "type": "integer"
+              },
+              "end_hour": {
+                "type": "integer"
+              },
+              "bid_modifier": {
+                "type": "number",
+                "default": 1.0
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "bidding_strategy_manager",
+          "description": "Manage bidding strategies — list, switch, set CPA/ROAS targets, create/manage portfolio strategies.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_bidding_strategies",
+                  "switch_bidding_strategy",
+                  "set_target_cpa",
+                  "set_target_roas",
+                  "create_portfolio_strategy",
+                  "add_to_portfolio"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "new_strategy": {
+                "type": "string"
+              },
+              "target_cpa": {
+                "type": "number",
+                "description": "In DOLLARS (25 = $25)"
+              },
+              "target_roas": {
+                "type": "number",
+                "description": "Multiplier (4.0 = 400%)"
+              },
+              "max_cpc_limit": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "portfolio_strategy_id": {
+                "type": "string"
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "pmax_asset_group_manager",
+          "description": "Manage Performance Max asset groups — list, create, add/remove assets, set audience signals, get performance.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "list_asset_groups",
+                  "create_asset_group",
+                  "add_assets",
+                  "remove_asset",
+                  "set_audience_signal",
+                  "get_asset_performance"
+                ]
+              },
+              "search": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "string"
+              },
+              "campaign_id": {
+                "type": "string"
+              },
+              "asset_group_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "final_url": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "default": "PAUSED"
+              },
+              "asset_type": {
+                "type": "string",
+                "enum": [
+                  "HEADLINE",
+                  "DESCRIPTION",
+                  "MARKETING_IMAGE",
+                  "SQUARE_MARKETING_IMAGE",
+                  "LOGO",
+                  "LANDSCAPE_LOGO",
+                  "BUSINESS_NAME"
+                ]
+              },
+              "texts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "image_urls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "performance_label": {
+                "type": "string",
+                "enum": [
+                  "BEST",
+                  "GOOD",
+                  "LOW",
+                  "LEARNING"
+                ]
+              },
+              "date_range": {
+                "type": "string",
+                "default": "LAST_30_DAYS"
+              },
+              "limit": {
+                "type": "integer",
+                "default": 100
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        }
+      }
+    ],
+    "tool_results": {
+      "label_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "conversion_tracking_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "audience_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "asset_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "budget_manager": {
+        "budgets": [
+          {
+            "budget_id": "90001",
+            "name": "Brand - Search budget",
+            "amount": 100.0,
+            "shared": false,
+            "campaigns": [
+              "20001"
+            ]
+          },
+          {
+            "budget_id": "90002",
+            "name": "Generic - Search budget",
+            "amount": 250.0,
+            "shared": false,
+            "campaigns": [
+              "20002"
+            ]
+          },
+          {
+            "budget_id": "90003",
+            "name": "Spring Sale - PMax budget",
+            "amount": 150.0,
+            "shared": false,
+            "campaigns": [
+              "20003"
+            ]
+          }
+        ]
+      },
+      "rsa_ad_manager": {
+        "ads": [
+          {
+            "ad_id": "70001",
+            "ad_group": "Trail Shoes",
+            "status": "ENABLED",
+            "headlines": 12,
+            "descriptions": 4
+          }
+        ]
+      },
+      "bid_keyword_manager": {
+        "keywords": [
+          {
+            "criterion_id": "50011",
+            "ad_group": "Trail Shoes",
+            "campaign": "Generic - Search",
+            "text": "trail running shoes",
+            "match_type": "PHRASE",
+            "cpc_bid": 2.0,
+            "cost_30d": 1830.22,
+            "conversions_30d": 61,
+            "quality_score": 7
+          },
+          {
+            "criterion_id": "50012",
+            "ad_group": "Trail Shoes",
+            "campaign": "Generic - Search",
+            "text": "free running shoes",
+            "match_type": "BROAD",
+            "cpc_bid": 1.2,
+            "cost_30d": 402.75,
+            "conversions_30d": 0,
+            "quality_score": 4
+          }
+        ]
+      },
+      "negative_keywords_manager": {
+        "campaign_negatives": [
+          {
+            "campaign": "Generic - Search",
+            "text": "cheap",
+            "match_type": "BROAD"
+          }
+        ],
+        "shared_sets": []
+      },
+      "campaign_adgroup_manager": {
+        "account": "Northwind Outdoor",
+        "campaigns": [
+          {
+            "campaign_id": "20001",
+            "name": "Brand - Search",
+            "type": "SEARCH",
+            "status": "ENABLED",
+            "daily_budget": 100.0,
+            "cost_30d": 2950.4,
+            "conversions_30d": 212,
+            "cpa": 13.92
+          },
+          {
+            "campaign_id": "20002",
+            "name": "Generic - Search",
+            "type": "SEARCH",
+            "status": "ENABLED",
+            "daily_budget": 250.0,
+            "cost_30d": 7120.85,
+            "conversions_30d": 198,
+            "cpa": 35.96
+          },
+          {
+            "campaign_id": "20003",
+            "name": "Spring Sale - PMax",
+            "type": "PERFORMANCE_MAX",
+            "status": "PAUSED",
+            "daily_budget": 150.0,
+            "cost_30d": 0.0,
+            "conversions_30d": 0,
+            "cpa": null
+          },
+          {
+            "campaign_id": "20004",
+            "name": "Retargeting - Display",
+            "type": "DISPLAY",
+            "status": "ENABLED",
+            "daily_budget": 40.0,
+            "cost_30d": 412.1,
+            "conversions_30d": 9,
+            "cpa": 45.79
+          }
+        ],
+        "filters_applied": {
+          "status": "ENABLED, PAUSED",
+          "date_range": "LAST_30_DAYS"
+        }
+      },
+      "google_ads_mutate": {
+        "status": "ok",
+        "rows": 0
+      },
+      "account_access_checker": {
+        "accounts": [
+          {
+            "customer_id": "123-456-7890",
+            "name": "Northwind Outdoor",
+            "currency": "USD"
+          }
+        ],
+        "connection": "ok"
+      },
+      "scripts_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "experiments_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "package_installer": {
+        "installed": [
+          "google-ads>=28.1.0"
+        ],
+        "status": "ok"
+      },
+      "check_user_access": {
+        "customer_id": "123-456-7890",
+        "access_role": "ADMIN"
+      },
+      "api_gateway": {
+        "status": "ok",
+        "preview": "Response saved to file",
+        "file_id": "file-0001",
+        "rows": 642
+      },
+      "session_state_manager": {
+        "status": "ok",
+        "session_id": "sess-0001",
+        "handoff_id": "handoff-0001"
+      },
+      "cloudinary_creative_tools": {
+        "status": "ok",
+        "rows": 0
+      },
+      "query_planner": {
+        "account": {
+          "customer_id": "123-456-7890",
+          "name": "Northwind Outdoor",
+          "currency": "USD"
+        },
+        "date_range": "LAST_30_DAYS",
+        "summary": {
+          "total_cost": 10483.35,
+          "conversions": 419,
+          "campaigns": {
+            "ENABLED": 3,
+            "PAUSED": 1,
+            "REMOVED": 0
+          },
+          "ad_groups": 18,
+          "keywords": 642
+        }
+      },
+      "recommendations_manager": {
+        "recommendations": [
+          {
+            "type": "KEYWORD",
+            "impact_cost": 120.0,
+            "campaign": "Generic - Search"
+          }
+        ]
+      },
+      "search_term_manager": {
+        "date_range": "LAST_7_DAYS",
+        "search_terms": [
+          {
+            "term": "northwind outdoor coupon",
+            "campaign": "Brand - Search",
+            "cost": 48.1,
+            "conversions": 0,
+            "clicks": 37
+          },
+          {
+            "term": "northwind outdoor jobs",
+            "campaign": "Brand - Search",
+            "cost": 22.65,
+            "conversions": 0,
+            "clicks": 19
+          },
+          {
+            "term": "northwind outdoor jacket",
+            "campaign": "Brand - Search",
+            "cost": 131.4,
+            "conversions": 14,
+            "clicks": 96
+          }
+        ]
+      },
+      "geo_location_manager": {
+        "locations": [
+          {
+            "name": "United States",
+            "cost": 10483.35,
+            "conversions": 419
+          }
+        ]
+      },
+      "device_performance_manager": {
+        "devices": [
+          {
+            "device": "MOBILE",
+            "cost": 6210.4,
+            "conversions": 233
+          },
+          {
+            "device": "DESKTOP",
+            "cost": 3870.15,
+            "conversions": 171
+          },
+          {
+            "device": "TABLET",
+            "cost": 402.8,
+            "conversions": 15
+          }
+        ]
+      },
+      "change_history_manager": {
+        "changes": [
+          {
+            "date": "2026-11-28",
+            "resource": "CAMPAIGN",
+            "name": "Spring Sale - PMax",
+            "change": "status ENABLED -> PAUSED",
+            "user": "pat@northwind.example"
+          }
+        ]
+      },
+      "campaign_creator": {
+        "status": "ok",
+        "rows": 0
+      },
+      "ad_schedule_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "bidding_strategy_manager": {
+        "status": "ok",
+        "rows": 0
+      },
+      "pmax_asset_group_manager": {
+        "status": "ok",
+        "rows": 0
+      }
+    }
+  }
+}

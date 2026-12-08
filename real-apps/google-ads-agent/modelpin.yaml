@@ -1,0 +1,21 @@
+# Modelpin settings for a public app we measure, not a user of Modelpin: the Google Ads API Agent
+# (itallstartedwithaidea/google-ads-api-agent, MIT, see LICENSE and README.md here).
+
+# The app's default model (deploy/orchestrator.py, DEFAULT_MODEL). Anthropic retires it on 22 Jan 2027 and
+# names claude-opus-5-5 as its replacement.
+models:
+  - claude-opus-4-5-20251101
+
+# make_scenarios.py writes them from the app's own system prompt and its 28 main-agent tools (copies in source/).
+scenarios_dir: scenarios
+
+# Uses the key in ANTHROPIC_API_KEY.
+providers:
+  - anthropic
+
+# Each check replays a scenario 5 times on the new model and compares it with the runs recorded on the
+# current model in .modelpin/.
+runs: 5
+
+# No judge_model: answers are compared on tool calls, refusals and the CONFIRM text check only, and reports
+# say what that leaves unmeasured.

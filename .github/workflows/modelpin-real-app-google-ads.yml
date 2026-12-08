@@ -1,0 +1,72 @@
+# Measures a public app we don't run, not a user of Modelpin: the Google Ads API Agent's own system prompt and 28
+# tools (real-apps/google-ads-agent/, README.md there), on its default model claude-opus-4-5-20251101, which
+# Anthropic retires on 22 Jan 2027, and on claude-opus-5-5, the replacement Anthropic names.
+#
+# "baseline" records the current model's runs; "check" replays the scenarios on claude-opus-5-5 against the
+# baseline committed in real-apps/google-ads-agent/.modelpin/. Each keeps what Modelpin wrote as this run's
+# artifact for 30 days: nothing is committed or sent anywhere. Modelpin only reads that folder's modelpin.yaml and
+# scenarios/: none of the app's code is installed or run. Run by hand only (Actions, "Modelpin on the Google Ads
+# API Agent", Run workflow), on this repository's Anthropic key.
+name: Modelpin on the Google Ads API Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "baseline (claude-opus-4-5-20251101) or check (to claude-opus-5-5)"
+        type: choice
+        options: [baseline, check]
+        default: baseline
+      runs:
+        description: "Replays per scenario (1 for a pilot)"
+        type: choice
+        options: ["1", "5", "10"]
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: real-apps/google-ads-agent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Modelpin, as a live check does
+        working-directory: .
+        run: pip install --require-hashes -r .github/live/requirements.txt
+      - name: Record the baseline
+        if: inputs.step == 'baseline'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          start=$(date +%s)
+          modelpin baseline --runs "$RUNS"
+          echo "Baseline took $(( $(date +%s) - start )) s"
+      - name: Check the switch to claude-opus-5-5
+        if: inputs.step == 'check'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          start=$(date +%s)
+          code=0
+          modelpin check --to claude-opus-5-5 --runs "$RUNS" || code=$?
+          echo "Check took $(( $(date +%s) - start )) s, exit code $code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: google-ads-agent-${{ inputs.step }}-${{ inputs.runs }}
+          path: real-apps/google-ads-agent/.modelpin/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
