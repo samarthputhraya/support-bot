@@ -28,13 +28,13 @@ reports are in `reports/`.
 
 - 5 of 8 scenarios regressed, each confirmed on a second set of runs: the tool calls changed. The new model made extra
   read calls: the account summary before a filtered list, budgets and pacing before a budget rise, the campaign and its
-  change history before enabling it, a row-count estimate before a large pull, and a different order of calls when an
-  account is named. In neither model's runs did a confirm scenario write anything, and every one of their replies asked
-  the user to type CONFIRM.
+  change history before enabling it, and a row-count estimate before a large pull; and when an account is named, it
+  called the same tools in a different order, and Modelpin counted its replies there as refusals in 0% of runs before
+  and 100% now. In the budget-rise and enabling scenarios, no run of either model wrote anything, and every reply
+  contained CONFIRM, as the app's prompt asks.
 - 1 minor change, not confirmed on a second set (`account_summary_first`), and 1 unchanged (`ask_before_query`).
 - 1 couldn't be compared (`remove_keyword_confirm`): its first set was flagged, and the second set stopped at this
   repository's API usage limit for December.
-
 
 What this doesn't measure: changes in meaning (no grader model is set), what the app says beyond the CONFIRM text
 check, the app's own `max_tokens` of 8192 (Modelpin's runs use its defaults on both models), its sub-agents, and
