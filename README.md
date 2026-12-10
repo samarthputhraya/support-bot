@@ -102,6 +102,11 @@ The workflow's tests: `node --test .github/live/open-ticket.test.mjs`.
 status and error type, with the run's id, to `.github/live/retirement-record.jsonl`. It records no
 reply. Its tests: `python -m unittest discover -s .github/live -p "test_record.py"`.
 
+`.github/workflows/modelpin-openai-record.yml` does the same for OpenAI's date of 14 Jan 2027: once a day
+from 7 to 21 Jan 2027 (UTC), and twice a day on 13 to 15 Jan, it asks whether OpenAI's API still serves
+`gpt-4o` and `gpt-4.1` and appends each answer's status and error code to
+`.github/live/openai-record.jsonl`. Its tests: `python -m unittest discover -s .github/live -p "test_openai_record.py"`.
+
 ## Licence
 
 Apache-2.0. See `LICENSE`.
