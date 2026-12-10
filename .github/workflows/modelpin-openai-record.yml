@@ -1,6 +1,7 @@
 # OpenAI's date, as it happens: each day from 7 to 21 Jan 2027 (UTC), twice a day on 13 to 15 Jan, and whenever it's
-# started by hand, .github/live/openai_record.py asks OpenAI's API once whether it still serves gpt-4o, and once for
-# gpt-4.1 (at most 1 output token each, well under 0.01 USD a run), and appends each answer's status and error code,
+# started by hand, .github/live/openai_record.py asks OpenAI's API whether it still serves gpt-4o and gpt-4.1, each by
+# alias and by its dated snapshot (four requests of at most 1 output token, well under 0.01 USD a run), and appends each
+# answer's status and error code,
 # with this run's id, to .github/live/openai-record.jsonl. It never records a reply, a message or a key. OpenAI's
 # deprecations page gave both models "Jan 14, 2027" (read 20 Nov 2026), inside the Codegeist judging window.
 #

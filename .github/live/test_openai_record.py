@@ -18,7 +18,7 @@ class Refused(Exception):
 
 class OpenAIRecordTest(unittest.TestCase):
     def test_records_both_models_only_inside_the_window_on_a_schedule_and_always_by_hand(self) -> None:
-        self.assertEqual(MODELS, ("gpt-4o", "gpt-4.1"))
+        self.assertEqual(MODELS, ("gpt-4o", "gpt-4o-2024-08-06", "gpt-4.1", "gpt-4.1-2025-04-14"))
         self.assertEqual(FIRST_DAY, date(2027, 1, 7))
         self.assertEqual(LAST_DAY, date(2027, 1, 21))
         self.assertTrue(should_record("schedule", date(2027, 1, 7)))

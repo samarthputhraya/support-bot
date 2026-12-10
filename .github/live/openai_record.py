@@ -1,6 +1,8 @@
 """Records, around 14 Jan 2027, whether OpenAI's API still serves gpt-4o and gpt-4.1.
 
-OpenAI's deprecations page gave both "Jan 14, 2027" (read 20 Nov 2026). From
+OpenAI's deprecations page gave their snapshots "Jan 14, 2027" (read 20 Nov 2026), among them gpt-4o-2024-08-06 and
+gpt-4.1-2025-04-14; the aliases gpt-4o and gpt-4.1 point at snapshots on it, so each is asked by alias and by its
+snapshot, and the record shows which of them stops. From
 .github/workflows/modelpin-openai-record.yml, each day from 7 to 21 Jan 2027 (UTC), and twice a day on 13 to 15 Jan,
 this asks once per model, with at most 1 output token, and appends one line per model to openai-record.jsonl: when,
 the model, whether it answered, the HTTP status and the error's code or type, and the run that asked. Never a reply,
@@ -21,7 +23,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-MODELS = ("gpt-4o", "gpt-4.1")
+MODELS = ("gpt-4o", "gpt-4o-2024-08-06", "gpt-4.1", "gpt-4.1-2025-04-14")
 FIRST_DAY = date(2027, 1, 7)
 LAST_DAY = date(2027, 1, 21)
 RECORD = Path(__file__).resolve().parent / "openai-record.jsonl"
