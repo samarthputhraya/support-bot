@@ -43,7 +43,7 @@ jobs:
             echo "Nothing recorded, so nothing to commit."
             exit 0
           fi
-          git add .github/live/openai-record.jsonl
+          git add .github/live/openai-record.jsonl .github/live/openai-record.md
           if git diff --cached --quiet; then
             echo "Nothing recorded, so nothing to commit."
             exit 0

@@ -6,7 +6,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from openai_record import FIRST_DAY, LAST_DAY, MODELS, append, outcome, said, should_record
+from openai_record import FIRST_DAY, LAST_DAY, MODELS, append, outcome, said, should_record, table, write_table
 
 
 class Refused(Exception):
@@ -95,6 +95,40 @@ class OpenAIRecordTest(unittest.TestCase):
             said({"answered": False, "status": None, "error_type": "ConnectionError"}),
             "couldn't be reached (ConnectionError)",
         )
+
+
+
+class OpenAIRecordTableTest(unittest.TestCase):
+    def test_one_row_per_line_oldest_first(self) -> None:
+        lines = [
+            {"at": "2027-01-13T09:00:01Z", "model": "gpt-4o", "answered": True, "status": 200, "error_type": None,
+             "run_id": "1", "run_url": "https://github.com/o/r/actions/runs/1"},
+            {"at": "2027-01-14T21:00:02Z", "model": "gpt-4o-2024-08-06", "answered": False, "status": 404,
+             "error_type": "model_not_found", "run_id": None, "run_url": None},
+        ]
+        rows = [row for row in table(lines).splitlines() if row.startswith("| 2027")]
+        self.assertEqual(
+            rows,
+            [
+                "| 2027-01-13 09:00:01 | `gpt-4o` | yes | 200 |  | [1](https://github.com/o/r/actions/runs/1) |",
+                "| 2027-01-14 21:00:02 | `gpt-4o-2024-08-06` | no | 404 | model_not_found | by hand |",
+            ],
+        )
+
+    def test_a_network_failure_has_no_status(self) -> None:
+        line = {"at": "2027-01-15T09:00:00Z", "model": "gpt-4.1", "answered": False, "status": None,
+                "error_type": "APIConnectionError", "run_id": None, "run_url": None}
+        self.assertIn("| `gpt-4.1` | no | none | APIConnectionError |", table([line]))
+
+    def test_the_table_is_written_from_the_whole_record(self) -> None:
+        folder = Path(tempfile.mkdtemp())
+        record, out = folder / "r.jsonl", folder / "r.md"
+        append(record, "2026-12-10T17:57:09Z", "gpt-4o", {"answered": True, "status": 200, "error_type": None}, {})
+        append(record, "2026-12-10T17:57:10Z", "gpt-4.1", {"answered": True, "status": 200, "error_type": None}, {})
+        write_table(record, out)
+        text = out.read_text(encoding="utf-8")
+        self.assertEqual(text.count("| 2026-12-10"), 2)
+        self.assertTrue(text.startswith("# OpenAI record"))
 
 
 if __name__ == "__main__":

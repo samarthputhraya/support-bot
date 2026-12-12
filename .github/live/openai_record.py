@@ -10,7 +10,8 @@ a message or a key. The same kind of record as retirement-record.jsonl, which ca
 answering at 18:17:59Z on 30 Nov 2026 and refused with HTTP 404 at 19:45:15Z.
 
 Outside the window a scheduled run records nothing; a run started by hand always records (a dated line before the
-date shows the model still answering). If OpenAI moves the date, the record shows that too.
+date shows the model still answering). If OpenAI moves the date, the record shows that too. After each run the whole
+record is written again as a table, openai-record.md, for a person to read on GitHub.
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ MODELS = ("gpt-4o", "gpt-4o-2024-08-06", "gpt-4.1", "gpt-4.1-2025-04-14")
 FIRST_DAY = date(2027, 1, 7)
 LAST_DAY = date(2027, 1, 21)
 RECORD = Path(__file__).resolve().parent / "openai-record.jsonl"
+# The same lines as a table a person can read on GitHub, written again from the whole record after each run.
+TABLE = Path(__file__).resolve().parent / "openai-record.md"
 
 
 def should_record(event: str, today: date) -> bool:
@@ -71,6 +74,33 @@ def append(path: Path, at: str, model: str, result: Mapping[str, Any], env: Mapp
         out.write(json.dumps(line) + "\n")
 
 
+def table(lines: list[Mapping[str, Any]]) -> str:
+    """The record as a Markdown table, oldest first, one row per request."""
+    out = [
+        "# OpenAI record: does the API still serve gpt-4o and gpt-4.1?",
+        "",
+        "One request per model, at most 1 output token, from `.github/workflows/modelpin-openai-record.yml`: each day",
+        "from 7 to 21 Jan 2027 (UTC), twice a day on 13 to 15 Jan, and by hand before that. OpenAI's deprecations page",
+        'gives these snapshots "Jan 14, 2027". Written from `openai-record.jsonl` after each run; never a reply or a key.',
+        "",
+        "| When (UTC) | Model | Answered | HTTP status | Error | Run |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for line in lines:
+        when = str(line["at"]).replace("T", " ").replace("Z", "")
+        run = f"[{line['run_id']}]({line['run_url']})" if line.get("run_url") else "by hand"
+        status = line["status"] if line["status"] is not None else "none"
+        error = line["error_type"] or ""
+        answered = "yes" if line["answered"] else "no"
+        out.append(f"| {when} | `{line['model']}` | {answered} | {status} | {error} | {run} |")
+    return "\n".join(out) + "\n"
+
+
+def write_table(record: Path = RECORD, path: Path = TABLE) -> None:
+    lines = [json.loads(raw) for raw in record.read_text(encoding="utf-8").splitlines() if raw.strip()]
+    path.write_text(table(lines), encoding="utf-8", newline="\n")
+
+
 def said(result: Mapping[str, Any]) -> str:
     if result["answered"]:
         return "answered"
@@ -98,6 +128,7 @@ def main() -> int:
         result = outcome(ask)
         append(RECORD, datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), model, result, os.environ)
         print(f"{now:%Y-%m-%d}: a request for {model} {said(result)}. Recorded in .github/live/{RECORD.name}.")
+    write_table()
     return 0
 
 
