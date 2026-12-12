@@ -1,0 +1,46 @@
+# One real check a week while Modelpin for Jira is judged (5 Jan to 3 Feb 2027): the command a live check runs,
+# `modelpin check --to claude-sonnet-5-5` with this repository's 5 runs per scenario, once, at 22:00 UTC on each
+# Monday in January, when few judges are about. .github/live/verdicts.py prints one line: the exit code, each
+# scenario's verdict and the token totals, never a reply. Nothing is sent to any Jira site, and it doesn't use the
+# shared live checks Modelpin for Jira counts.
+#
+# The run fails unless Modelpin ends with exit code 1, a confirmed regression, as all 10 repeat checks did on 14 Nov
+# 2026 (2 regressions). Any other end, a broken install, key, credit or model, or a changed result, is GitHub's email to
+# the repository's owner. About 0.44 USD of the Anthropic key a run, four runs.
+name: Modelpin weekly check
+
+on:
+  schedule:
+    - cron: "0 22 * 1 1"   # Mondays in January, 22:00 UTC (03:30 IST on Tuesday)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Modelpin, as a live check does
+        run: pip install --require-hashes -r .github/live/requirements.txt
+      - name: Check the switch to claude-sonnet-5-5 once
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: claude-sonnet-5-5
+        run: |
+          start=$(date +%s)
+          code=0
+          modelpin check --to "$MODEL" || code=$?
+          python .github/live/verdicts.py --since "$start" --to "$MODEL" --exit-code "$code" || true
+          if [ "$code" -ne 1 ]; then
+            echo "Modelpin ended with exit $code, not 1 (a confirmed regression, as in all 10 repeat checks)."
+            exit 1
+          fi
+          echo "Modelpin ended with exit 1: a confirmed regression, as in all 10 repeat checks."
