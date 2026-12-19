@@ -107,6 +107,20 @@ from 7 to 21 Jan 2027 (UTC), and twice a day on 13 to 15 Jan, it asks whether Op
 `gpt-4o` and `gpt-4.1`, each by alias and by its dated snapshot, and appends each answer's status and error code to
 `.github/live/openai-record.jsonl`. Its tests: `python -m unittest discover -s .github/live -p "test_openai_record.py"`.
 
+## Checks while it is judged
+
+`.github/workflows/modelpin-canary.yml` runs at 03:30 UTC every day, and on demand. It installs what a live check
+installs, checks the pinned versions and the recorded baseline, asks Anthropic's API whether each replacement a Jira
+admin can choose still answers (one request each, at most 1 output token), checks that the production start page
+refuses a ticket it can't open, and checks the dates and replacements the Jira app announces against OpenAI's and
+Anthropic's deprecations pages. It prints no reply. A failed run is GitHub's email to the repository's owner. Its
+tests: `python -m unittest discover -s .github/live -p "test_canary.py"` and `-p "test_vendor_dates.py"`.
+
+`.github/workflows/modelpin-weekly-check.yml` runs a live check's own command, `modelpin check --to claude-sonnet-5-5`,
+once at 22:00 UTC on each Monday in January 2027. It fails unless Modelpin confirms a regression, as all 10 repeat
+checks did on 14 Nov 2026. It prints the exit code, each scenario's verdict and the token totals, never a reply, and
+sends nothing to any Jira site.
+
 ## Licence
 
 Apache-2.0. See `LICENSE`.
