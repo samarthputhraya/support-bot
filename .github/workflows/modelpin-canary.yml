@@ -1,4 +1,4 @@
-# The live check's daily canary (QUALITY_REVIEW_3 section 7): once a day, and on demand, it installs what a live
+# The live check's daily canary: once a day, and on demand, it installs what a live
 # check installs and runs .github/live/canary.py, which checks the pinned versions, the recorded baseline, that
 # each replacement a Jira admin can choose still answers on Anthropic's API (one request each, at most 1 output token;
 # well under 0.01 USD a day), and that the production start page answers a ticket it can't open (0 USD). It prints no

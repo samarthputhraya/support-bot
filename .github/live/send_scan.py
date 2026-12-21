@@ -5,8 +5,8 @@ built by `modelpin-relay publish-watch --ci local`. That job held no secret, and
 repository, so this job trusts it for two things only: which model IDs Modelpin found, and in which files. It checks
 that the event is one scan (a watch event) of exactly the repository the ticket names. Then it asks its own pinned
 Modelpin for every fact about those IDs (status, dates, replacement, the vendor page, the check command), so a scan
-job that misbehaved could never put a false date or a link of its own on a judge's work item (security review of
-the scan, 14 Nov 2026, F3). It sends no work item keys: a repository's branch names and commit messages come from
+job that misbehaved could never put a false date or a link of its own on a judge's work item.
+It sends no work item keys: a repository's branch names and commit messages come from
 its own committers, and must never point at a work item on the judge's site.
 
 It prints only the outcome, never the event, the address or the key.
@@ -34,7 +34,7 @@ EVENT_FIELDS = ("schema", "event_id", "kind", "sent_at", "relay_version", "model
 # A model ID as Modelpin's scan reports one: no spaces, quotes or control characters.
 MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
 # A file path relative to the repository, kept only when plain: a stranger's file name could otherwise hold a sentence
-# or bidirectional controls that read as Modelpin's own words on a judge's work item (security review S1, 15 Nov 2026).
+# or bidirectional controls that read as Modelpin's own words on a judge's work item.
 CODE_REF = re.compile(r"[A-Za-z0-9._@+-]+(?:/[A-Za-z0-9._@+-]+)*")
 MAX_CODE_REF = 200
 # The event schema's limit on one model's files (codeRefs.maxItems), so a merged row can't make Jira refuse the scan.
@@ -72,7 +72,7 @@ def found(event: Any, repo: str) -> list[tuple[str, list[str]]]:
     for model in models:
         model_id = model.get("id") if isinstance(model, dict) else None
         # Left out, not refused: one odd entry (a class name with a space, say) shouldn't empty the whole scan; it
-        # never reaches Modelpin's config or Jira (security review S2, 15 Nov 2026).
+        # never reaches Modelpin's config or Jira.
         if not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id):
             continue
         refs = model.get("code_refs")
@@ -100,8 +100,7 @@ def registry_facts(ids: list[str]) -> tuple[dict[str, dict[str, Any]], dict[str,
             cwd=tmp,
             timeout=120,
             check=False,
-            # It reads IDs that came from a stranger's repository, so it gets no Jira address or key (security
-            # review S3, 15 Nov 2026).
+            # It reads IDs that came from a stranger's repository, so it gets no Jira address or key.
             env={k: v for k, v in os.environ.items() if not k.startswith("MODELPIN_WEBHOOK_")},
         )
     try:

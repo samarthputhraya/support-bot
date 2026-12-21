@@ -1,6 +1,6 @@
 """The live check's daily canary: catches what would break a judge's live check before a judge does.
 
-Runs on a schedule from .github/workflows/modelpin-canary.yml (QUALITY_REVIEW_3 section 7, "a January canary").
+Runs on a schedule from .github/workflows/modelpin-canary.yml.
 It checks, and prints one line per check, never a model's reply:
 
 - the pinned install worked: Modelpin and its relay report the versions the live check pins;
@@ -8,7 +8,7 @@ It checks, and prints one line per check, never a model's reply:
 - each replacement a Jira admin can choose still answers on Anthropic's API (one request each, at most 1 output
   token), so a revoked key, used-up credit or a withdrawn model shows here;
 - the production start page answers: one request with a ticket that can't open, which it refuses with HTTP 400 before
-  it reads its storage or calls GitHub, and only once its demo secret and GitHub token are set (QUALITY_REVIEW_5, G2).
+  it reads its storage or calls GitHub, and only once its demo secret and GitHub token are set.
   Its address is the START_PAGE_URL secret and is never printed; with no secret the check is skipped and says so.
 
 It exits 1 when any check fails, so GitHub marks the run failed and emails the repository's owner. It sends nothing
