@@ -12,11 +12,11 @@ other demo, which runs on OpenAI models: the same shop, tools, prompts and scena
 
 ## The model, and why it matters
 
-The bot uses `claude-sonnet-4-5-20250929`. Anthropic retires it on the Claude API on 30 Nov 2026
-and names `claude-sonnet-5-5` as its replacement
+The bot uses `claude-sonnet-4-5-20250929`. Anthropic retired it on the Claude API on 30 Nov 2026,
+naming `claude-sonnet-5-5` as its replacement
 ([Anthropic's model deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations),
-read 12 Nov 2026). After that date the old model can't be called, so how it behaved can only be
-recorded before then. The baseline in `.modelpin/` is that recording.
+read 12 Nov 2026; by 22 Dec 2026 the page names `claude-sonnet-5-6` instead, which these checks don't
+cover). Since that date the old model can't be called, so how it behaved could only be recorded before then. The baseline in `.modelpin/` is that recording.
 
 ## Layout
 
