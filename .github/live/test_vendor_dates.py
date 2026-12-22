@@ -4,7 +4,8 @@ import unittest
 
 from vendor_dates import ANTHROPIC, OPENAI, WATCHED, check, rows, watch
 
-# The rows' shapes as the two pages had them on 13 Dec 2026, cut to the watched models and one neighbour.
+# The rows' shapes as the two pages had them on 13 Dec 2026 (Anthropic's replacements as of 22 Dec), cut to the watched
+# models and one neighbour.
 OPENAI_PAGE = """
 <table><tr><th>Shutdown date</th><th>Model / system</th><th>Status</th><th>Recommended replacement</th><th>Deprecated</th></tr>
 <tr><td>Jan 14, 2027</td><td>gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20</td><td>Deprecated</td><td>gpt-6-luna</td><td>Oct 14, 2026</td></tr>
@@ -19,8 +20,8 @@ ANTHROPIC_PAGE = """
 <table><tr><th>API model name</th><th>Current state</th><th>Deprecated</th><th>Tentative retirement date</th></tr>
 <tr><td><code>claude-opus-4-5-20251101</code></td><td>Deprecated</td><td>November 23, 2026</td><td>January 22, 2027</td></tr>
 <tr><td><code>claude-sonnet-4-5-20250929</code></td><td>Retired</td><td>September 30, 2026</td><td>November 30, 2026</td></tr></table>
-<table><tr><td>January 22, 2027</td><td>claude-opus-4-5-20251101</td><td>claude-opus-5-5</td></tr>
-<tr><td>November 30, 2026</td><td>claude-sonnet-4-5-20250929</td><td>claude-sonnet-5-5</td></tr></table>"""
+<table><tr><td>January 22, 2027</td><td>claude-opus-4-5-20251101</td><td>claude-opus-5-6 or claude-opus-5-5</td></tr>
+<tr><td>November 30, 2026</td><td>claude-sonnet-4-5-20250929</td><td>claude-sonnet-5-6</td></tr></table>"""
 
 PAGES = {OPENAI: OPENAI_PAGE, ANTHROPIC: ANTHROPIC_PAGE}
 
@@ -50,6 +51,12 @@ class VendorDates(unittest.TestCase):
             "gpt-5.1-2025-11-13</td><td>Deprecated</td><td>gpt-6.2-sol", "gpt-5.1-2025-11-13</td><td>Deprecated</td><td>gpt-6.3-sol"
         )
         self.assertFalse(check(changed, "gpt-5.1-2025-11-13", "Apr 1, 2027", "gpt-6.2-sol")[0])
+
+    def test_either_replacement_in_an_or_cell_counts(self) -> None:
+        self.assertTrue(check(ANTHROPIC_PAGE, "claude-opus-4-5-20251101", "January 22, 2027", "claude-opus-5-5")[0])
+        self.assertTrue(check(ANTHROPIC_PAGE, "claude-opus-4-5-20251101", "January 22, 2027", "claude-opus-5-6")[0])
+        # The 21 Dec pairing no longer holds for claude-sonnet-4-5.
+        self.assertFalse(check(ANTHROPIC_PAGE, "claude-sonnet-4-5-20250929", "November 30, 2026", "claude-sonnet-5-5")[0])
 
     def test_a_withdrawn_deprecation_fails(self) -> None:
         gone = ANTHROPIC_PAGE.replace("claude-opus-4-5-20251101", "claude-opus-4-1-20250805")
